@@ -8,6 +8,9 @@
 
 ---
 
+> [!IMPORTANT]
+> This README.md was text was written by Copilot. For any confusion, please join my discord server. [Code was written was me, The Sub].
+
 # Version 1
 
 Version 1 is the standalone AFK command. Its settings are configured directly inside the command file.
