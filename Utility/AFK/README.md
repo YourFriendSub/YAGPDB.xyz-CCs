@@ -9,7 +9,7 @@
 ---
 
 > [!IMPORTANT]
-> This README.md was text was written by Copilot. For any confusion, please join my discord server. [Code was written was me, The Sub].
+> This README.md text was written by Copilot. For any confusion, please join my discord server. [Code was written was me, The Sub].
 
 # Version 1
 
