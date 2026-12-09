@@ -1,5 +1,8 @@
 # SelfRoles System
 
+> [!IMPORTANT]
+> This README.md text was written by Copilot. For any confusion, please join my discord server. [Code was written was me, The Sub].
+
 A YAGPDB custom command system for creating and managing Discord role-selection panels. Moderators can build a panel visually, then members can select roles using buttons or a select menu.
 
 ## Features
