@@ -1,0 +1,289 @@
+{{$DB := (dbGet .Guild.ID "OurAFK").Value}}
+
+{{$IsBlocked := ""}}
+{{if $DB}}
+	{{if and $DB.Safety.RestrictedRole (hasRoleID $DB.Safety.RestrictedRole)}}
+		{{$IsBlocked = $DB.Message.Restrict}}
+	{{else}}
+		{{if $RL := $DB.Safety.Roles.List}}
+			{{if eq $DB.Safety.Roles.Type "Allow"}}
+				{{$Check := false}}
+				{{range $r := .Member.Roles}}
+					{{if in $RL $r}}
+						{{$Check = true}}
+						{{break}}
+					{{end}}
+				{{end}}
+				{{if not $Check}}
+					{{$IsBlocked = $DB.Message.Allow}}
+				{{end}}
+			{{else if eq $DB.Safety.Roles.Type "Deny"}}
+				{{range $r := .Member.Roles}}
+					{{if in $RL $r}}
+						{{$IsBlocked = $DB.Message.Deny}}
+						{{break}}
+					{{end}}
+				{{end}}
+			{{end}}
+		{{end}}
+	{{end}}
+{{end}}
+
+{{define "EditNick"}}
+	{{$Nick := ""}}
+	{{if not .OurNick.Enabled}}
+		{{return}}
+	{{end}}
+
+	{{if eq .Type "Give"}}
+		{{if eq .OurNick.Affix "Prefix"}}
+			{{$Nick = print .OurNick.Text .MyNick.Nick}}
+		{{else if eq .OurNick.Affix "Suffix"}}
+			{{$Nick = print .MyNick.Nick .OurNick.Text}}
+		{{end}}
+	{{else if eq .Type "Take"}}
+		{{if and .MyNick.Nick (eq .MyNick.Type "Guild")}}
+        	{{$Parts := split .MyNick.Nick .OurNick.Text}}
+			{{range $Parts}}
+			    {{if ne . $.OurNick.Text}}
+ 			    	{{$Nick = .}}
+    			{{end}}
+			{{end}}
+        {{else if and .MyNick.Nick (eq .MyNick.Type "Global")}}
+            {{$Nick = ""}}
+        {{end}}
+	{{end}}
+
+	{{try}}
+		{{editNickname (trimSpace $Nick)}}
+	{{catch}}
+	{{end}}
+{{end}}
+
+{{define "Unhuman"}}
+	{{$Humanized := .}}
+	{{$Output := ""}}
+	{{range $Word := (split $Humanized " ")}}
+		{{if in (cslice "and" "less" "than") $Word}}
+			{{continue}}
+		{{end}}
+
+		{{$cslice := cslice "years" "year" "weeks" "week" "days" "day" "hours" "hour" "minutes" "minute" "seconds" "second"}}
+		{{if inFold $cslice $Word}}
+			{{$Output = print $Output (slice $Word 0 1)}}
+		{{else}}
+			{{$Output = print $Output $Word}}
+		{{end}}
+	{{end}}
+
+	{{return $Output}}
+{{end}}
+
+{{define "Until"}}
+	{{if eq (kindOf .) "int64"}}
+		{{return (execTemplate "Unhuman" (humanizeDurationSeconds ((timestampToTime (add 1 .)).Sub currentTime)))}}
+	{{else}}
+		{{return (print "indefinitely")}}
+	{{end}}
+{{end}}
+
+{{define "SetAFK"}}
+	{{$MyAFK := sdict "Message" .NoReason "Until" "" "Seen" currentTime.Unix}}
+	{{if eq .Type "Set"}}
+	{{$Nick := sdict}}
+	{{range $I, $N := (cslice .Member.Nick .Member.User.Globalname .Member.User.Username)}}
+		{{if and $N (eq $I 0)}}
+			{{$Nick = sdict "Type" "Guild" "Nick" $N}}
+			{{break}}
+		{{else if $N}}
+			{{$Nick = sdict "Type" "Global" "Nick" $N}}
+			{{break}}
+		{{end}}
+	{{end}}
+	{{$MyAFK.Set "Nick" $Nick}}
+	{{else if eq .Type "Update"}}
+		{{$MyAFK.Set "Nick" .Nick}}
+	{{end}}
+
+	{{$AFKMessage := .NoReason}}
+
+	{{if gt (len .Args) 1}}
+		{{$AFKMessage = split (trimSpace (joinStr " " (slice .Args 1))) .Separator}}
+	{{end}}
+
+	{{$Attachment := ""}}
+	{{if $A := .MO.Attachments}}
+		{{$Attachment = print "[󠄴]( https://cdn.discordapp.com/attachments/" .MO.ChannelID "/" (index $A 0).ID "/" (index $A 0).Filename " )"}}
+	{{end}}
+
+	{{if eq (len $AFKMessage) 1}}
+		{{$MyAFK.Set "Message" (index $AFKMessage 0)}}
+	{{else if eq (len $AFKMessage) 2}}
+		{{$MyAFK.Set "Message" (index $AFKMessage 0)}}
+		{{$MyAFK.Set "Until" (currentTime.Add (toDuration (index $AFKMessage 1))).Unix}}
+	{{end}}
+
+	{{if and $Attachment .SU}}
+		{{$MyAFK.Set "Message" (print $Attachment $MyAFK.Message)}}
+	{{end}}
+
+	{{if not $MyAFK.Until}}
+		{{dbSet (toInt .Member.User.ID) "MyAFK" $MyAFK}}
+	{{else}}
+		{{dbSetExpire (toInt .Member.User.ID) "MyAFK" $MyAFK (sub $MyAFK.Until currentTime.Unix)}}
+	{{end}}
+
+	{{return $MyAFK}}
+{{end}}
+
+{{define "OnMessage"}}
+	{{if (getMessage .CO.ID .MO.ID)}}
+		{{if .InfoR}}
+			{{addMessageReactions .CO.ID .MO.ID .InfoR}}
+		{{end}}
+		{{if .InfoM}}
+			{{try}}
+				{{$X := sendMessageRetID .CO.ID (complexMessage "reply" .MO.ID "allowed_mentions" (sdict "replied_user" true) "content" .Content)}}
+				{{if .MAD}}
+					{{deleteMessage .CO.ID $X .ADD}}
+				{{end}}
+			{{catch}}{{end}}
+		{{end}}
+	{{end}}
+{{end}}
+
+{{$AFK := dbGet .User.ID "MyAFK"}}
+
+{{if not $AFK}}
+	{{if .Args}}
+		{{if eq (lower (index .Args 0)) (lower (print $DB.Command.Prefix $DB.Command.Command))}}
+			{{if $IsBlocked}}
+				<@{{.User.ID}}>, {{$IsBlocked}}{{deleteResponse 10}}{{return}}
+			{{end}}
+			{{$MyAFK := execTemplate "SetAFK" (sdict "Type" "Set" "Member" .Member "Args" .Args "MO" .Message "NoReason" $DB.Message.NoReason "Separator" $DB.Command.Separator "SU" $DB.Command.SupportUploads)}}
+			{{$X := execTemplate "OnMessage" (sdict
+				"CO" .Channel
+				"MO" .Message
+				"InfoR" $DB.Use.Bye.R
+				"InfoM" $DB.Use.Bye.M
+				"Content" (print "> -# AFK set; " (execTemplate "Until" $MyAFK.Until) ":\n " $MyAFK.Message)
+				"MAD" $DB.Use.Bye.MAD
+				"ADD" $DB.Use.Bye.ADD
+			)}}
+			{{$EditNick := execTemplate "EditNick" (sdict "Type" "Give" "OurNick" $DB.Command.Nick "MyNick" $MyAFK.Nick)}}
+		{{end}}
+	{{end}}
+{{else}}
+	{{$Removed := false}}
+	{{if .Args}}
+		{{if eq (lower (index .Args 0)) (lower (print $DB.Command.Prefix $DB.Command.Command))}}
+			{{if eq (len .Args) 1}}
+				{{$Removed = true}}
+			{{else if gt (len .Args) 1}}
+				{{if $IsBlocked}}
+					<@{{.User.ID}}>, {{$IsBlocked}}{{deleteResponse 10}}{{return}}
+				{{end}}
+				{{$MyAFK := execTemplate "SetAFK" (sdict "Type" "Update" "Member" .Member "Args" .Args "MO" .Message "NoReason" $DB.Message.NoReason "Separator" $DB.Command.Separator "SU" $DB.Command.SupportUploads "Nick" $AFK.Value.Nick)}}
+				{{$X := execTemplate "OnMessage" (sdict
+					"CO" .Channel
+					"MO" .Message
+					"InfoR" $DB.Use.Bye.R
+					"InfoM" $DB.Use.Bye.M
+					"Content" (print "> -# AFK updated; " (execTemplate "Until" $MyAFK.Until) ":\n " $MyAFK.Message)
+					"MAD" $DB.Use.Bye.MAD
+					"ADD" $DB.Use.Bye.ADD
+				)}}
+				{{$EditNick := execTemplate "EditNick" (sdict "Type" "Give" "OurNick" $DB.Command.Nick "MyNick" $MyAFK.Nick)}}
+			{{end}}
+		{{else if $DB.Command.RemoveOnM}}
+			{{$Removed = true}}
+		{{end}}
+	{{else if $DB.Command.RemoveOnM}}
+		{{$Removed = true}}
+	{{end}}
+
+	{{if $Removed}}
+		{{dbDel .User.ID "MyAFK"}}
+		{{$EditNick := ""}}
+		{{$X := execTemplate "OnMessage" (sdict
+			"CO" .Channel
+			"MO" .Message
+			"InfoR" $DB.Use.Welcome.R
+			"InfoM" $DB.Use.Welcome.M
+			"Content" (print "> -# AFK Removed, you were AFK for:\n " (execTemplate "Until" (toInt64 (add (sub currentTime.Unix $AFK.Value.Seen) currentTime.Unix))))
+			"MAD" $DB.Use.Welcome.MAD
+			"ADD" $DB.Use.Welcome.ADD
+		)}}
+		{{$EditNick := execTemplate "EditNick" (sdict "Type" "Take" "OurNick" $DB.Command.Nick "MyNick" $AFK.Value.Nick)}}
+	{{end}}
+{{end}}
+
+{{$UsersInQuestion := cslice}}
+
+{{if .Args}}
+	{{if ne (lower (index .Args 0)) (lower (print $DB.Command.Prefix $DB.Command.Command))}}
+		{{if ($Users := reFindAll `<@!?\d{17,19}>` .Message.Content)}}
+			{{range $User := $Users}}
+				{{if not (in $UsersInQuestion ($User = (toInt64 (reFind `\b\d+\b` $User))))}}
+					{{$UsersInQuestion = $UsersInQuestion.Append $User}}
+				{{end}}
+			{{end}}
+		{{end}}
+	{{end}}
+{{end}}
+
+{{if $ReferenceM := .Message.ReferencedMessage}}
+	{{$User := $ReferenceM.Author}}
+	{{if not (in $UsersInQuestion $User.ID)}}
+		{{$UsersInQuestion = $UsersInQuestion.Append $User.ID}}
+	{{end}}
+{{end}}
+
+{{$InAFK := cslice}}
+{{range $Index, $User := $UsersInQuestion}}
+	{{if $UserDB := dbGet $User "MyAFK"}}
+		{{$UserDB = sdict "ID" $UserDB.ID "GuildID" $UserDB.GuildID "UserID" $UserDB.UserID "CreatedAt" $UserDB.CreatedAt "UpdatedAt" $UserDB.UpdatedAt "Key" $UserDB.Key "Value" $UserDB.Value "User" $UserDB.User "ValueSize" $UserDB.ValueSize "ExpiresAt" $UserDB.ExpiresAt}}
+		{{if $UserMember := getMember $UserDB.UserID}}
+			{{$UserDB.Set "User" $UserMember}}
+		{{end}}
+		{{$InAFK = $InAFK.Append $UserDB}}
+	{{end}}
+	{{if ge $Index 7}}
+		{{break}}
+	{{end}}
+{{end}}
+
+{{$Output := ""}}
+{{range $Index, $User := $InAFK}}
+	{{$Separator := ""}}
+	{{$AFKText := ""}}
+
+	{{$Until := execTemplate "Until" .Value.Until}}
+	{{if ne $Until "indefinitely"}}
+		{{$Until = print "more " $Until}}
+	{{end}}
+	{{if and (gt (len $InAFK) 1) (ne $Index (sub (len $InAFK) 1))}}
+		{{$Separator = "~~          ~~\n"}}
+	{{end}}
+	{{if (reFind `\n` .Value.Message)}}
+		{{$AFKText = print "-# <@" $User.UserID ">'s been AFK for " (execTemplate "Until" (toInt64 (add (sub currentTime.Unix .Value.Seen) currentTime.Unix))) " till " $Until ":\n" (trimSpace .Value.Message) "\n" $Separator}}
+	{{else}}
+		{{$Separator = print "    " $Separator}}
+		{{$AFKText = print "> -# <@" $User.UserID ">'s been AFK for " (execTemplate "Until" (toInt64 (add (sub currentTime.Unix .Value.Seen) currentTime.Unix))) " till " $Until ":\n " (trimSpace .Value.Message) "\n" $Separator}}
+	{{end}}
+	{{if and (eq $Index 0) (ge (len $AFKText) 1950)}}
+		{{$Output = print $Output (trimSpace (slice $AFKText 0 1949)) "...ᴹᵒʳᵉ"}}
+	{{else if lt (add (len $Output) (len $AFKText)) 1985}}
+		{{$Output = print $Output $AFKText}}
+	{{else}}
+		{{$Output = print $Output " ～ +0" (sub (len $InAFK) $Index) " AFK"}}
+		{{break}}
+	{{end}}
+{{end}}
+
+{{try}}
+	{{$X := sendMessageRetID nil (complexMessage "reply" .Message.ID "allowed_mentions" (sdict "replied_user" true "parse" cslice) "content" (print (trimSpace $Output)))}}
+	{{if $DB.Use.Response.MAD}}
+		{{deleteMessage nil $X $DB.Use.Response.ADD}}
+	{{end}}
+{{catch}}{{end}}
