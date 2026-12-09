@@ -1,0 +1,128 @@
+{{$C := sdict
+	"Command" (sdict
+		"Enabled" true
+		"Prefix" "-"
+		"Command" "afk"
+		"RemoveOnM" true
+		"SupportUploads" true
+		"Separator" "&&&"
+		"Nick" (sdict "Enabled" true "Affix" "Prefix" "Text" "[AFK] ")
+	)
+	"Safety" (sdict
+		"StaffRoles" (cslice 1173940259130724382 1035406159785512971 1135213934417285241)
+		"Roles" (sdict "Type" "Deny" "List" (cslice 1133986492407087215 1185257369266036876 1111909892178059274))
+		"RestrictedRole" 1509945717542879516
+		"RequireReason" true
+		"LogChannel" 1485863296299958402
+	)
+	"Use" (sdict
+		"Bye"      (sdict "R" "👋" "M" false "MAD" true "ADD" 15)
+		"Welcome"  (sdict "R" "🙌" "M" true "MAD" false "ADD" 15)
+		"Response" (sdict "MAD" false "ADD" 15)
+	)
+	"Message" (sdict
+		"Allow" "You're not in Allow-List, you can't use AFK."
+		"Deny" "You're in Deny-List, you can't use AFK."
+		"Restrict" "You're Restricted, you can't use AFK."
+		"NoReason" "`No AFK Message.`"
+	)
+}}
+
+{{$Version := "2.1.9"}}
+
+{{$P  := $C.Command.Prefix}}
+{{$CM := hasPermissions (bitwiseOr .Permissions.Administrator .Permissions.ManageGuild)}}
+{{if and (not $CM) $C.Safety.StaffRoles}}
+	{{range .Member.Roles}}{{if in $C.Safety.StaffRoles .}}{{$CM = true}}{{break}}{{end}}{{end}}
+{{end}}
+
+{{$M  := sdict "Action" "" "For" "" "Meta" "" "Reason" ""}}
+{{$Re := ""}}
+
+{{if .Args}}{{$A0 := lower (index .Args 0)}}
+
+	{{if eq $A0 (print $P "afkhelp")}}
+		{{sendMessage nil (componentBuilder
+			"container" (sdict "color" 0xaaaaff "components" (componentBuilder "text" (print "# AFK SYSTEM | [v" $Version `](<https://github.com/YourFriendSub/YAGPDB.xyz-CCs/tree/main/Utility/AFK> "Programmed By @YourFriendSub")` "\n-# This is an AFK Command that i wrote from scratch. I've added a bunch of features that i saw in different bots and the features that the AFK command on the YAGPDB.xyz bot's CC repository was missing.")))
+			"container" (sdict "color" 0xaaffaa "components" (componentBuilder "text" (print "AFK Status\n-# [Sets/Updates] AFK with {Reason} and {Duration}.\n```js\n" $P "afk {Reason:str} " $C.Command.Separator " {Duration:dur}```\n-# Only [Sets/Unsets] the AFK.\n```js\n" $P "afk```\n")))
+			"container" (sdict "color" 0xffaaaa "components" (componentBuilder "text" (print "Load AFK\n-# Re-Loads the configration of AFK to Database.\n```js\n" $P "afkload <{Reason:str}>```\nList AFK\n-# Shows all users who are currently AFK.\n```js\n" $P "afklist```\n:wastebasket: | Delete AFK\n-# Deletes AFK of the user.\n```js\n" $P "afkclear <User:@/ID> <{Reason:str}>```\n-# Deletes AFK for all the users.\n```js\n" $P "afkreset <{Reason:str}>```\n-# _Nicknames will not be changed._\n:closed_lock_with_key: | Restrict AFK\n-# [Adds/Removes] restricted role from the user.\n```js\n" $P "afktoggle <User:@/ID> <{Reason:str}>```")))
+		)}}
+	{{else if eq $A0 (print $P "afkguildconfig")}}
+		{{sendMessage nil (componentBuilder "allowed_mentions" (sdict "parse" cslice) "container" (sdict "color" 0xaaaaff "components" (componentBuilder "text" (print "```json\n" (json (dbGet .Guild.ID "OurAFK").Value true) "\n```") )))}}
+		{{return}}
+	{{else if eq $A0 (print $P "afklist")}}
+		{{if not $CM}}NO PERMISSIONS.{{return}}{{end}}
+		{{$DB := dbTopEntries "MyAFK" 100 0}}
+		{{if not $DB}}No one is AFK.{{return}}{{end}}
+		{{$UL := ""}}
+		{{range $I, $V := $DB}}
+			{{if lt $I 25}}{{$UL = print $UL "`" (printf "%0*d" (len (toString (len $DB))) (add $I 1)) "` | <@" $V.UserID ">\n"}}
+			{{else if eq $I 25}}{{$UL = print $UL "...And More."}}
+			{{else}}{{break}}{{end}}
+		{{end}}
+		{{sendMessage nil (componentBuilder "allowed_mentions" (sdict "parse" cslice) "container" (sdict "color" 0xaaaaff "components" (componentBuilder "text" (trimSpace (print "# Total AFK | " (len $DB) "\n" $UL)))))}}
+		{{return}}
+
+	{{else if in (cslice (print $P "afkload") (print $P "afkreset")) $A0}}
+		{{if not $CM}}NO PERMISSIONS.{{return}}{{end}}
+		{{if gt (len .Args) 1}}{{$Re = joinStr " " (slice .Args 1)}}{{else if $C.Safety.RequireReason}}REASON REQUIRED.{{return}}{{else}}{{$Re = "`No Reason Given`"}}{{end}}
+		{{$Act := "Load"}}{{if eq $A0 (print $P "afkreset")}}{{$Act = "Delete"}}{{end}}
+		{{$M = sdict "Action" $Act "For" "Guild" "Meta" .Guild.ID "Reason" $Re "By" .Member.User.ID}}
+
+	{{else if in (cslice (print $P "afkclear") (print $P "afktoggle")) $A0}}
+		{{if not $CM}}NO PERMISSIONS.{{return}}{{end}}
+		{{if lt (len .Args) 2}}USER REQUIRED.{{return}}{{end}}
+		{{$Mx := reFindAll `\b\d+\b` (index .Args 1)}}
+		{{if not $Mx}}INVALID USER.{{return}}{{end}}
+		{{if gt (len .Args) 2}}{{$Re = joinStr " " (slice .Args 2)}}{{else if $C.Safety.RequireReason}}REASON REQUIRED.{{return}}{{else}}{{$Re = "`No Reason Given`"}}{{end}}
+		{{$Act := "Delete"}}{{if eq $A0 (print $P "afktoggle")}}{{$Act = "Toggle"}}{{end}}
+		{{$M = sdict "Action" $Act "For" "User" "Meta" (toInt64 (index $Mx 0)) "Reason" $Re "By" .Member.User.ID}}
+	{{end}}
+{{end}}
+
+{{$Res := ""}}{{$SL := false}}{{$Tk := sdict}}
+
+{{if eq $M.For "User"}}
+	{{$Tk = getMember $M.Meta}}
+	{{if eq $M.Action "Delete"}}
+		{{if dbGet $M.Meta "MyAFK"}}
+			{{dbDel $M.Meta "MyAFK"}}
+			{{$Res = print "> -# Cleared the AFK of:\n<@" $M.Meta ">."}}
+			{{$SL = true}}
+		{{else}}{{$Res = "No AFK on User."}}{{end}}
+	{{else if eq $M.Action "Toggle"}}
+		{{if $C.Safety.RestrictedRole}}
+			{{$T := ""}}
+			{{if targetHasRoleID $M.Meta $C.Safety.RestrictedRole}}
+				{{takeRoleID $M.Meta $C.Safety.RestrictedRole}}
+				{{$T = print "Removed the <@&" $C.Safety.RestrictedRole "> role."}}
+			{{else}}
+				{{giveRoleID $M.Meta $C.Safety.RestrictedRole}}
+				{{$T = print "Added the <@&" $C.Safety.RestrictedRole "> role."}}
+			{{end}}
+			{{$Res = $T}}{{$SL = true}}
+			{{$M.Set "Reason" (print $M.Reason "\n\n> " $T)}}
+		{{else}}{{$Res = "No `RestrictedRole` Configured."}}{{end}}
+	{{end}}
+{{else if eq $M.For "Guild"}}
+	{{$Tk = .Guild}}
+	{{if eq $M.Action "Delete"}}
+		{{$D := dbDelMultiple (sdict "pattern" "MyAFK") 100 0}}
+		{{$Res = print "> -# Reset the AFK of all server members:\nTotal #" $D " entries were deleted."}}
+		{{$SL = true}}
+		{{$M.Set "Reason" (print $M.Reason "\n\n> Total #" $D " entries were deleted.")}}
+	{{else if eq $M.Action "Load"}}
+		{{dbSet .Guild.ID "OurAFK" $C}}
+		{{$Res = "Saved Configurations."}}
+		{{$SL = true}}
+	{{end}}
+{{end}}
+
+{{if $M.For}}
+	{{if $SL}}
+		{{$Thumb := ""}}
+		{{if eq $M.For "Guild"}}{{$Thumb = $Tk.IconURL "512"}}{{else}}{{$Thumb = $Tk.AvatarURL "512"}}{{end}}
+		{{sendMessage $C.Safety.LogChannel (componentBuilder "allowed_mentions" (sdict "parse" cslice) "container" (sdict "color" 0xffffaa "components" (componentBuilder "text" (upper (print "**AFK " $M.Action " | " $M.For "**")) "separator" false "section" (sdict "text" (print "` By     ` | <@" $M.By ">\n` Reason ` | " $M.Reason) "thumbnail" (sdict "media" $Thumb)))))}}
+	{{end}}
+	{{sendMessage nil (complexMessage "allowed_mentions" (sdict "parse" cslice) "reply" .Message.ID "content" $Res)}}
+{{end}}
