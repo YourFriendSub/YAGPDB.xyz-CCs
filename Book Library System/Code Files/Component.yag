@@ -98,7 +98,7 @@
 (cbutton "style" "red" "emoji" (sdict "id" .C.Icons.ReadingSame) "custom_id" (print $X.ID "reading_same"))
 (cbutton "emoji" (sdict "id" .C.Icons.ReadingNext) "custom_id" (print $X.ID "reading_next"))
 (cbutton "emoji" (sdict "id" .C.Icons.ReadingEnd) "custom_id" (print $X.ID "reading_end"))}}
-{{$ComponentBuilder := componentBuilder "container" (sdict "color" 0xffaaaa "components" (componentBuilder "buttons" $InfoButtons "separator" false "section" (sdict "text" (cslice (print "**" (execTemplate "Adjust" $X.Book).TitlesName "**") (print "-# ~ " (or (execTemplate "Adjust" $X.Book).AuthorsName) "N/A")) "thumbnail" (sdict "media" (print $X.Book.Link.First $CoverPage $X.Book.Link.Last))) "separator" false "gallery" (sdict "media" (print $X.Book.Link.First $CP $X.Book.Link.Last)))) "buttons" $Paginators "ephemeral" true}}
+{{$ComponentBuilder := componentBuilder "container" (sdict "color" 0xffaaaa "components" (componentBuilder "buttons" $InfoButtons "separator" false "section" (sdict "text" (cslice (print "**" (execTemplate "Adjust" $X.Book).TitlesName "**") (print "-# ~ " (or (execTemplate "Adjust" $X.Book).AuthorsName "N/A"))) "thumbnail" (sdict "media" (print $X.Book.Link.First $CoverPage $X.Book.Link.Last))) "separator" false "gallery" (sdict "media" (print $X.Book.Link.First $CP $X.Book.Link.Last)))) "buttons" $Paginators "ephemeral" true}}
 {{if eq $X.Do "New"}}
 {{sendResponse $X.IT $ComponentBuilder}}
 {{else if eq $X.Do "Edit"}}
