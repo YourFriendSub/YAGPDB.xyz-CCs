@@ -1,0 +1,209 @@
+{{/* Do Not Edit Anything, until you know what you are doing. */}}
+
+{{$C := (dbGet .Guild.ID "BookLibraryData").Value}}
+{{if not $C}}
+    Couldn't find the core database to function properly.
+	{{return}}
+{{end}}
+ 
+{{$CanManage := false}}
+{{range .Member.Roles}}
+{{if in $C.Librarians .}}
+{{$CanManage = true}}
+{{break}}
+{{end}}
+{{end}}
+{{define "UpLibrary"}}
+{{if .CCID}}
+{{execCC .CCID .Channel.ID 0 (sdict "Channel" .Channel "Message" .Message)}}
+{{end}}
+{{end}}
+{{define "Adjust"}}
+{{$Book := .}}
+{{$AuthorsName := cslice}}
+{{range $Author := $Book.Authors}}
+{{range $A := $Author}}
+{{$AuthorsName = $AuthorsName.Append $A}}
+{{end}}
+{{end}}
+{{$AuthorsName = joinStr " & " $AuthorsName}}
+{{$BookName := print}}
+{{if $Book.Titles.HasKey "Subtitle"}}
+{{$BookName = print $Book.Titles.Title ": " $Book.Titles.Subtitle}}
+{{else}}
+{{$BookName = print $Book.Titles.Title}}
+{{end}}
+{{$Book.Set "AuthorsName" $AuthorsName}}
+{{$Book.Set "TitlesName" $BookName}}
+{{return $Book}}
+{{end}}
+{{define "LibraryEditor"}}
+{{$LibraryMB := ""}}
+{{$Value := dict}}
+{{if eq .Action "Plus"}}
+{{$Value.Set "Title" "Add a Book"}}
+{{else if eq .Action "Edit"}}
+{{$Value.Set "A" (joinStr " " .Book.Link.First (add .Book.Link.Pages 1) .Book.Link.Pad .Book.Link.Last)}}
+{{$Value.Set "Title" "Edit the Book"}}
+{{$Value.Set "B" (print (execTemplate "Adjust" .Book).TitlesName)}}
+{{$Value.Set "C" (print (execTemplate "Adjust" .Book).AuthorsName)}}
+{{$Value.Set "D" (joinStr " & " .Book.Languages)}}
+{{$Value.Set "E" (joinStr " & " .Book.Tags)}}
+{{dbSetExpire .UID "EditingLibrary" .Book.BID 900}}
+{{else if eq .Action "Minus"}}{{$Value.Set "Title" "Remove a Book"}}
+{{end}}
+ 
+{{$LibraryMB = modalBuilder (print .ID "Book" .Action) $Value.Title (clabel "label" "Book's Link" "description" "[Sep. ‘ ’]" "component" (ctextInput "style" 1 "custom_id" "Link" "placeholder" "F-Half Pages Pad L-Half" "value" $Value.A "required" true)) (clabel "label" "Book's Title & Subtitle" "description" "[Sep. ‘:’]" "component" (ctextInput "style" 1 "custom_id" "Titles" "placeholder" "People : People and their dumbness" "value" $Value.B "required" true)) (clabel "label" "Book Authors" "description" "[Sep. ‘&’]" "component" (ctextInput "style" 1 "custom_id" "Authors" "placeholder" "Your Friend & Weirdo" "value" $Value.C "required" true)) (clabel "label" "Book's Languages" "description" "[Sep. ‘&’]" "component" (ctextInput "style" 1 "custom_id" "Languages" "placeholder" "Hindi & English" "value" $Value.D "required" true)) (clabel "label" "Tags" "description" "[Sep. ‘&’]" "component" (ctextInput "style" 1 "custom_id" "Tags" "placeholder" "Reincarnation & Mystery" "value" $Value.E "required" true))}}
+ 
+{{if eq .Action "Minus"}}
+{{$LibraryMB = modalBuilder (print .ID "Book" .Action) "Remove A Book" (clabel "label" "ID of the Book to Remove" "component" (ctextInput "style" 1 "custom_id" "BID" "placeholder" "1234567890" "required" true))}}
+{{end}}
+ 
+{{sendModal $LibraryMB}}
+{{end}}
+ 
+{{define "BookFeather"}}
+{{$X := .}}
+{{$CP := toInt $X.CurrentPage}}
+{{$TP := toInt $X.TotalPage}}
+{{$PP := 1}}
+{{$CoverPage := 0}}
+{{if eq $X.Run "="}}
+{{/* Do nothing */}}
+{{else if eq $X.Run "--"}}
+{{if eq $CP 0}}{{$CP = $TP}}{{else}}{{$CP = 0}}{{end}}
+{{else if eq $X.Run "-"}}
+{{if gt $CP 0}}{{$CP = sub $CP 1}}{{else}}{{$CP = $TP}}{{end}}
+{{else if eq $X.Run "+"}}
+{{if lt $CP $TP}}{{$CP = add $CP 1}}{{else}}{{$CP = 0}}{{end}}
+{{else if eq $X.Run "++"}}
+{{if eq $CP $TP}}{{$CP = 0}}{{else}}{{$CP = $TP}}{{end}}
+{{end}}
+{{$SI := mult $CP $PP}}
+{{$EI := add $SI $PP}}
+{{if lt $SI 0}}
+{{$SI = mult $SI -1}}
+{{end}}
+{{if lt $EI 0}}
+{{$EI = mult $EI -1}}
+{{end}}
+{{if $Padding := (toInt $X.Book.Link.Pad)}}
+{{$CP = printf "%0*d" $Padding $CP}}
+{{$CoverPage = printf "%0*d" $Padding $CoverPage}}
+{{end}}
+{{$InfoButtons := cslice (sdict "label" (print (add (round $CP) 1) "/" (add $TP 1)) "custom_id" (print $X.BookID) "style" "grey" "disabled" true) (sdict "emoji" (sdict "id" .C.Icons.Info) "custom_id" (print $X.ID "reading_" "bookinfo") "style" "blurple" "disabled" false)}}
+{{$Paginators := cslice
+(cbutton "emoji" (sdict "id" .C.Icons.ReadingStart) "custom_id" (print $X.ID "reading_start"))
+(cbutton "emoji" (sdict "id" .C.Icons.ReadingBack) "custom_id" (print $X.ID "reading_back"))
+(cbutton "style" "red" "emoji" (sdict "id" .C.Icons.ReadingSame) "custom_id" (print $X.ID "reading_same"))
+(cbutton "emoji" (sdict "id" .C.Icons.ReadingNext) "custom_id" (print $X.ID "reading_next"))
+(cbutton "emoji" (sdict "id" .C.Icons.ReadingEnd) "custom_id" (print $X.ID "reading_end"))}}
+{{$ComponentBuilder := componentBuilder "container" (sdict "color" 0xffaaaa "components" (componentBuilder "buttons" $InfoButtons "separator" false "section" (sdict "text" (cslice (print "**" (execTemplate "Adjust" $X.Book).TitlesName "**") (print "-# ~ " (execTemplate "Adjust" $X.Book).AuthorsName)) "thumbnail" (sdict "media" (print $X.Book.Link.First $CoverPage $X.Book.Link.Last))) "separator" false "gallery" (sdict "media" (print $X.Book.Link.First $CP $X.Book.Link.Last)))) "buttons" $Paginators "ephemeral" true}}
+{{if eq $X.Do "New"}}
+{{sendResponse $X.IT $ComponentBuilder}}
+{{else if eq $X.Do "Edit"}}
+{{updateMessage $ComponentBuilder}}
+{{end}}
+{{if eq $X.Do "Jump"}}
+{{$JumpMB := modalBuilder (print $X.ID "reading_jump") "Jump to Page" (clabel "label" "Jump to Page" "component" (ctextInput "style" 1 "custom_id" "JumpTo" "required" true "max_length" (toInt $X.Book.TextSpace) "min_length" 1))}}
+{{sendModal $JumpMB}}
+{{end}}
+{{end}}
+{{$CID := .CustomID}}
+{{$X := ""}}
+{{$LibraryDB := (dbGet .Guild.ID "BookLibrary").Value}}
+{{if .IsButton}}
+{{if in $CID ($InCID := (print $C.ID "reading_"))}}
+{{$CP := toInt (index (split (index (index (index .Message.Components 0).Components 0).Components 0).Label "/") 0) }}
+{{$Selected := toInt64 (reReplace "templates-" (index (index (index .Message.Components 0).Components 0).Components 0).CustomID "")}}
+{{$HasIt := false}}
+{{range $Book := $LibraryDB}}
+{{if eq $Book.BID $Selected}}
+{{$HasIt = $Book}}
+{{break}}
+{{end}}
+{{end}}
+{{$X := sdict "IT" .Interaction.Token "ID" $C.ID "CID" $CID "MO" .Message "Book" $HasIt "BookID" $HasIt.BID "CurrentPage" (sub $CP 1) "TotalPage" $HasIt.Link.Pages "Run" "=" "Do" "Edit" "C" $C}}
+{{if eq $CID (print $InCID "bookinfo")}}
+{{sendResponse nil (componentBuilder "text" (print "` Book ID     ` | `" $HasIt.BID "`\n` Last Modify ` | <@" $HasIt.UID ">\n\n` AuthorName  ` | `" (execTemplate "Adjust" $HasIt).AuthorsName "`\n` BookName    ` | `" (execTemplate "Adjust" $HasIt).TitlesName "`\n` Languages   ` | `" (joinStr ", " $HasIt.Languages) "`\n` Tags        ` | `" (joinStr ", " $HasIt.Tags) "`\n\n` CurrentPage ` | `" $CP "`\n` TotalPages  ` | `" (add $HasIt.Link.Pages 1) "`\n\n` PageLink    ` | " (printf "[__Archive.org__](<%s%s%s>)" $HasIt.Link.First (printf "%0*d" (toInt $HasIt.Link.Pad) (sub $CP 1)) $HasIt.Link.Last)) "ephemeral" true)}}
+{{return}}
+{{end}}
+{{if in $CID (print $InCID "start")}}
+{{$X.Set "Run" "--"}}
+{{else if in $CID (print $InCID "back")}}
+{{$X.Set "Run" "-"}}
+{{else if in $CID (print $InCID "same")}}
+{{$X.Set "Do" "Jump"}}
+{{else if in $CID (print $InCID "next")}}
+{{$X.Set "Run" "+"}}
+{{else if in $CID (print $InCID "end")}}
+{{$X.Set "Run" "++"}}
+{{end}}
+{{$X = execTemplate "BookFeather" $X}}
+{{end}}
+{{if eq $CID (print $C.ID "BookPlus")}}
+{{if not $CanManage}}
+You do not have the rights to add or remove books.
+{{ephemeralResponse}}
+{{return}}
+{{end}}
+{{if ge (len $LibraryDB) 25}}
+**What Happened?**
+Can't add books. Select Menu Reached Limit.
+-# > `[Discord Limit: 25]`
+**What to do?**
+If you're __Intermediate__, you can edit the code.
+-# > I suggest to add Pagination, Because i like Complexity with Simplicity and Design.
+**That's all? No.**
+According to my calculations you can't add more than ~180 books, in a single DataBase.
+-# > `[550/Avg.Book & DBLimit:1,00,000 Char.]`
+**Can I Do That?**
+I ain't doing that. LOL. Noob.
+{{ephemeralResponse}}{{return}}{{end}}
+{{$X := execTemplate "LibraryEditor" (sdict "Action" "Plus" "Book" sdict "LibraryDB" $LibraryDB "ID" $C.ID "UID" .User.ID)}}
+{{end}}
+{{if eq $CID (print $C.ID "BookMinus")}}
+{{if not $CanManage}}
+You do not have the rights to add or remove books.
+{{ephemeralResponse}}
+{{return}}
+{{end}}
+{{if lt (len $LibraryDB) 1}}
+No books to Remove.
+{{ephemeralResponse}}{{return}}
+{{end}}
+{{$X := execTemplate "LibraryEditor" (sdict "Action" "Minus" "Book" sdict "LibraryDB" $LibraryDB "ID" $C.ID "UID" .User.ID)}}
+{{end}}
+{{end}}
+{{if .IsMenu}}
+{{if eq $CID (print $C.ID "ReadLibrary")}}
+{{$Selected := toInt64 (index .Values 0)}}
+{{$HasIt := false}}
+{{range $Book := $LibraryDB}}
+{{if eq $Book.BID $Selected}}
+{{$HasIt = $Book}}
+{{break}}
+{{end}}
+{{end}}
+{{if $HasIt}}
+{{$X = execTemplate "BookFeather" (sdict "IT" .Interaction.Token "Channel" .Channel "ID" $C.ID "CID" $CID "Book" $HasIt "BookID" $HasIt.BID "CurrentPage" (sub 1 1) "TotalPage" $HasIt.Link.Pages "Run" "=" "Do" "New"  "C" $C)}}
+{{$X = execTemplate "UpLibrary" (sdict "CCID" $C.CCID "Channel" .Channel "Message" .Message)}}
+{{else}}
+Can't Find It
+{{end}}
+{{end}}
+ 
+{{if eq $CID (print $C.ID "EditLibrary")}}
+{{$Selected := toInt64 (index .Values 0)}}
+{{$HasIt := false}}
+{{range $Book := $LibraryDB}}
+{{if eq $Book.BID $Selected}}
+{{$HasIt = $Book}}
+{{break}}
+{{end}}
+{{end}}
+{{if not $CanManage}}You do not have the rights to add or remove books.
+{{ephemeralResponse}}{{return}}{{end}}
+{{$X := execTemplate "LibraryEditor" (sdict "Action" "Edit" "Book" $HasIt "LibraryDB" $LibraryDB "ID" $C.ID "UID" .User.ID)}}
+{{$X = execTemplate "UpLibrary" (sdict "CCID" $C.CCID "Channel" .Channel "Message" .Message)}}{{end}}
+{{end}}
