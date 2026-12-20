@@ -2,6 +2,9 @@
 
 A book library in custom commands. It uses Discord components and modals to let server members browse books while allowing configured librarian roles to add, edit, and remove library entries.
 
+> [!IMPORTANT]
+> It only works with [Archive.org](https://archive.org) but you are free to edit the code as ever you want to support other sources.
+
 ## Features
 
 - Browse books from select menu.
@@ -46,6 +49,31 @@ The librarian enters the following modal fields:
 
 The link is assembled from the four parts. YAGPDB also validates the link field by requiring exactly four space-separated values.
 
+### Example
+
+- Go to the [Archive.org](https://archive.org) and search for the book you want to add.
+
+1. To get the link, go to `DOWNLOAD OPTIONS > SHOW ALL` then click the (`View Contents`) of `BOOK_NAME_PLACEHOLDER_jp2.zip (View Contents)` link. There, You'll find a list of all the pages. From the list of `as jpg` right-Click to copy any `jpg` link (Long press to copy, if you are on Mobile Phone).
+2. After we have the `jpg` link from the website, we need to edit it a little bit. In the link, you'd be able to see something like `.jp2&ext=jpg`. Just before that, you'd see some digits. Remove the digits and replace it by ` PAGES PADDING `. In Your case, `PAGES` are the total number of pages in the book and `PADDING` is count/length of the digits (`0000`, It's usually `4`).
+
+I've chosen this book for this example:
+```text
+https://archive.org/download/ChatParPhansGayaBilla-Hindi-VitouteJiliskante/5-anurag-chat-par-billa_jp2.zip/5-anurag-chat-par-billa_jp2%2F5-anurag-chat-par-billa_0000.jp2&ext=jpg
+```
+
+Therefore, My `https://archive.org/downl...billa_0000.jp2&ext=jpg` becomes `https://archive.org/downl...billa_ 48 4 .jp2&ext=jpg`. Because this example book have `48` pages and there were `4` digits. Be sure to separate them by space.
+
+For other data, You do know how to get it.
+
+| Field | Example |
+| --- | --- |
+| Book Link | `https://archive.org/downl...billa_ 48 4 .jp2&ext=jpg` |
+| Title and Subtitle | `छत पर फंस गया बिल्ला` |
+| Authors | `Vitoute Jiliskante` |
+| Languages |  `Hindi` |
+| Tags | `Children's Stories` |
+
+And... YOU ARE ALL SET!
 ## Library Data
 
 The scripts use YAGPDB guild database entries:

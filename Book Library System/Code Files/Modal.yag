@@ -219,7 +219,7 @@
 							"**"
 							"\n"
 							"-# ~ "
-							(execTemplate "Adjust" $X.Book).AuthorsName
+							(or (execTemplate "Adjust" $X.Book).AuthorsName "N/A")
 						)
 						(print "-# Atr. [__Archive.org__](https://archive.org/)")
 					)

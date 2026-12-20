@@ -13,31 +13,11 @@
 		"BookPlus" "1490759433301659823"
 		"BookMinus" "1490759478574842018"
 		"Index" (cslice
-			"1519573235178537021"
-			"1519573912520753254"
-			"1519573942329671760"
-			"1519573967357083698"
-			"1519573994825580694"
-			"1519574023241990264"
-			"1519574056129790074"
-			"1519574096856350762"
-			"1519574137461542972"
-			"1519574171066044528"
-			"1519574241488535682"
-			"1519574426335580311"
-			"1519574464537432074"
-			"1519574502420254720"
-			"1519574543134490645"
-			"1519574581856305262"
-			"1519574617415483462"
-			"1519574655395168256"
-			"1519574695425474591"
-			"1519574733581189251"
-			"1519574777398956173"
-			"1519574816481607760"
-			"1519574876028145784"
-			"1519574949021356073"
-			"1519575048330154096"
+			"1519573235178537021" "1519573912520753254"	"1519573942329671760" "1519573967357083698"	"1519573994825580694"
+			"1519574023241990264" "1519574056129790074"	"1519574096856350762" "1519574137461542972"	"1519574171066044528"
+			"1519574241488535682" "1519574426335580311"	"1519574464537432074" "1519574502420254720"	"1519574543134490645"
+			"1519574581856305262" "1519574617415483462"	"1519574655395168256" "1519574695425474591"	"1519574733581189251"
+			"1519574777398956173" "1519574816481607760"	"1519574876028145784" "1519574949021356073"	"1519575048330154096"
 		)
 	) }}
 
@@ -84,14 +64,14 @@
 		{{ if eq $.Identifier "ReadBook" }}
 			{{ $Options = $Options.Append (sdict
 				"label" $BookName
-				"description" (print "~ " $AuthorsName)
+				"description" (print "~ " (or $AuthorsName "N/A"))
 				"emoji" (sdict "id" (index $.C.Icons.Index $I))
 				"value" (print $Book.BID)
 			) }}
 		{{ else if eq $.Identifier "EditBook" }}
 			{{ $Options = $Options.Append (sdict
 				"label" $BookName
-				"description" (print "~ " $AuthorsName)
+				"description" (print "~ " (or $AuthorsName "N/A"))
 				"emoji" (sdict "id" (index $.C.Icons.Index $I))
 				"value" (print $Book.BID)
 			) }}
@@ -107,7 +87,12 @@
 	{{ $LibraryDB = (dbGet .Guild.ID "BookLibrary").Value }}
 {{ end }}
  
-{{ $Disable := sdict "Bool" false "RL" "Choose a book to Read..." "EL" "Choose a book to Edit..." }}
+{{ $Disable := sdict
+	"Bool" false
+	"RL" "Choose a book to Read..."
+	"EL" "Choose a book to Edit..."
+	"Total" (len $LibraryDB)
+}}
 {{ if lt (len $LibraryDB) 1 }}
 	{{ $LibraryDB = $LibraryDB.Append (sdict
 		"Name" "How to use all two braincells that you have"
@@ -117,6 +102,7 @@
 		"Bool" true
 		"RL" "Add book in Library to Read..."
 		"EL" "Add book in Library to Edit..."
+		"Total" 0
 	}}
 {{ end }}
 {{ $ReadBookSM := cmenu
@@ -160,7 +146,7 @@
 }}
 {{ $BookCount := sdict
 	"emoji" (sdict "id" $C.Icons.Book)
-	"label" (print "Total: " (len $LibraryDB))
+	"label" (print "Total: " $Disable.Total)
 	"style" "grey"
 	"disabled" true
 }}
