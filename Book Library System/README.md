@@ -51,9 +51,9 @@ The link is assembled from the four parts. YAGPDB also validates the link field 
 
 ### Example
 
-> Go to the [Archive.org](https://archive.org) and search for the book you want to add.
+Go to the [Archive.org](https://archive.org) and search for the book you want to add.
 
-> To get the link, go to `DOWNLOAD OPTIONS > SHOW ALL` then click the (`View Contents`) of `BOOK_NAME_PLACEHOLDER_jp2.zip (View Contents)` link. There, You'll find a list of all the pages. From the list of `as jpg` right-Click to copy any `jpg` link (Long press to copy, if you are on Mobile Phone).
+To get the link, go to `DOWNLOAD OPTIONS > SHOW ALL` then click the (`View Contents`) of `BOOK_NAME_PLACEHOLDER_jp2.zip (View Contents)` link. There, You'll find a list of all the pages. From the list of `as jpg` right-Click to copy any `jpg` link (Long press to copy, if you are on Mobile Phone).
 
 I've choosen this book for this example:
 ```text
