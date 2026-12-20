@@ -1,0 +1,188 @@
+{{ $C := sdict
+	"Librarians" (cslice 1304337139449991228)
+	"ID" "library_"
+	"CCID" .CCID
+	"Icons" (sdict
+		"Info" "1334896977154146345"
+		"ReadingStart" "1412333131838525481"
+		"ReadingBack" "1412333156509421608"
+		"ReadingSame" "1490755356589031495"
+		"ReadingNext" "1412333202780983356"
+		"ReadingEnd" "1412333229171544196"
+		"Book" "1491366014548705420"
+		"BookPlus" "1490759433301659823"
+		"BookMinus" "1490759478574842018"
+		"Index" (cslice
+			"1519573235178537021"
+			"1519573912520753254"
+			"1519573942329671760"
+			"1519573967357083698"
+			"1519573994825580694"
+			"1519574023241990264"
+			"1519574056129790074"
+			"1519574096856350762"
+			"1519574137461542972"
+			"1519574171066044528"
+			"1519574241488535682"
+			"1519574426335580311"
+			"1519574464537432074"
+			"1519574502420254720"
+			"1519574543134490645"
+			"1519574581856305262"
+			"1519574617415483462"
+			"1519574655395168256"
+			"1519574695425474591"
+			"1519574733581189251"
+			"1519574777398956173"
+			"1519574816481607760"
+			"1519574876028145784"
+			"1519574949021356073"
+			"1519575048330154096"
+		)
+	) }}
+
+{{/* Do Not Edit Below, until you know what you are doing. */}}
+{{ $Version := "1.3.2" }}
+
+{{ dbSet .Guild.ID "BookLibraryData" $C }}
+
+{{ define "GetOptions" }}
+
+	{{ if .Disable }}
+		{{ return (cslice
+			(sdict
+				"label" "You were in my Dream."
+				"description" (print "~ " "Lonely Soul")
+				"value" (print "Book")
+			)
+		) }}
+	{{ end }}
+
+	{{ $Current := 0 }}
+	{{ $Options := cslice }}
+	{{ range $I, $Book := .LibraryDB }}
+		{{ $AuthorsName := cslice }}
+		{{ range $Book.Authors }}
+			{{ $AuthorsName = $AuthorsName.Append .Name }}
+		{{ end }}
+		{{ $AuthorsName = joinStr " & " $AuthorsName }}
+		{{ if gt (len $AuthorsName) 95 }}
+			{{ $AuthorsName = print $AuthorsName "..." }}
+		{{ end }}
+
+		{{ $BookName := print }}
+		{{ if $Book.Titles.HasKey "Subtitle" }}
+			{{ $BookName = print $Book.Titles.Title ": " $Book.Titles.Subtitle }}
+		{{ else }}
+			{{ $BookName = print $Book.Titles.Title }}
+		{{ end }}
+
+		{{ if gt (len $BookName) 97 }}
+			{{ $BookName = print $BookName "..." }}
+		{{ end }}
+
+		{{ if eq $.Identifier "ReadBook" }}
+			{{ $Options = $Options.Append (sdict
+				"label" $BookName
+				"description" (print "~ " $AuthorsName)
+				"emoji" (sdict "id" (index $.C.Icons.Index $I))
+				"value" (print $Book.BID)
+			) }}
+		{{ else if eq $.Identifier "EditBook" }}
+			{{ $Options = $Options.Append (sdict
+				"label" $BookName
+				"description" (print "~ " $AuthorsName)
+				"emoji" (sdict "id" (index $.C.Icons.Index $I))
+				"value" (print $Book.BID)
+			) }}
+		{{ end }}
+		{{ $Current = add $Current 1 }}
+	{{ end }}
+	{{ return $Options }}
+{{ end }}
+ 
+{{ $LibraryDB := (dbGet .Guild.ID "BookLibrary").Value }}
+{{ if not $LibraryDB }}
+	{{ dbSet .Guild.ID "BookLibrary" cslice }}
+	{{ $LibraryDB = (dbGet .Guild.ID "BookLibrary").Value }}
+{{ end }}
+ 
+{{ $Disable := sdict "Bool" false "RL" "Choose a book to Read..." "EL" "Choose a book to Edit..." }}
+{{ if lt (len $LibraryDB) 1 }}
+	{{ $LibraryDB = $LibraryDB.Append (sdict
+		"Name" "How to use all two braincells that you have"
+		"AuthorName" "Saugeen Waho"
+	) }}
+	{{ $Disable = sdict
+		"Bool" true
+		"RL" "Add book in Library to Read..."
+		"EL" "Add book in Library to Edit..."
+	}}
+{{ end }}
+{{ $ReadBookSM := cmenu
+	"type" "text"
+	"placeholder" $Disable.RL
+	"custom_id" (print $C.ID "ReadLibrary")
+	"options" (execTemplate "GetOptions" (sdict
+		"LibraryDB" $LibraryDB
+		"Identifier" "ReadBook"
+		"Disable" $Disable.Bool
+		"C" $C
+	)
+	)
+	"disabled" $Disable.Bool
+}}
+ 
+{{ $EditBookSM := cmenu
+	"type" "text"
+	"placeholder" $Disable.EL
+	"custom_id" (print $C.ID "EditLibrary")
+	"options" (execTemplate "GetOptions" (sdict
+		"LibraryDB" $LibraryDB
+		"Identifier" "EditBook"
+		"Disable" $Disable.Bool
+		"C" $C
+	)
+	)
+	"disabled" $Disable.Bool
+}}
+ 
+{{ $BookPlus := sdict
+	"custom_id" (print $C.ID "BookPlus")
+	"emoji" (sdict "id" $C.Icons.BookPlus)
+	"style" "green"
+}}
+{{ $BookMinus := sdict
+	"custom_id" (print $C.ID "BookMinus")
+	"emoji" (sdict "id" $C.Icons.BookMinus)
+	"style" "red"
+	"disabled" $Disable.Bool
+}}
+{{ $BookCount := sdict
+	"emoji" (sdict "id" $C.Icons.Book)
+	"label" (print "Total: " (len $LibraryDB))
+	"style" "grey"
+	"disabled" true
+}}
+{{ $CCVersion := sdict "label" (print $Version) "style" "grey" "disabled" true }}
+
+{{ $MainCB := componentBuilder }}
+{{ $MainCB.Add "container" (sdict
+	"color" 0xffaaaa
+	"components" (componentBuilder "menus" $ReadBookSM)
+) }}
+ 
+{{ $MainCB.Add "container" (sdict
+	"color" 0xaaffaa
+	"components" (componentBuilder
+		"menus" $EditBookSM
+		"separator" false
+		"buttons" (cslice $BookPlus $BookMinus $BookCount $CCVersion)
+	)
+) }}
+
+{{ if $ED := .ExecData }}
+	{{ editMessage $ED.Channel.ID $ED.Message.ID $MainCB }}
+{{ else }}
+	{{ sendMessage nil $MainCB }}
+{{ end }}
