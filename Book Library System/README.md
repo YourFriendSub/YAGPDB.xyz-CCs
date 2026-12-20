@@ -69,7 +69,7 @@ Therefore, My `https://archive.org/downl...billa_0000.jp2&ext=jpg` becomes `http
 | Title and Subtitle | `CHAT PAR PHANS GAYA BILLA` |
 | Authors | `VITOUTE JILISKANTE ` |
 | Languages |  `Hindi` |
-| Tags | `Children's Storis` |
+| Tags | `Children's Stories` |
 
 And you are all set.
 
