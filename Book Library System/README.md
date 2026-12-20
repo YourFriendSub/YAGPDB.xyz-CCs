@@ -68,13 +68,12 @@ For other data, You do know how to get it.
 | Field | Example |
 | --- | --- |
 | Book Link | `https://archive.org/downl...billa_ 48 4 .jp2&ext=jpg` |
-| Title and Subtitle | `CHAT PAR PHANS GAYA BILLA` |
-| Authors | `VITOUTE JILISKANTE ` |
+| Title and Subtitle | `छत पर फंस गया बिल्ला` |
+| Authors | `Vitoute Jiliskante` |
 | Languages |  `Hindi` |
 | Tags | `Children's Stories` |
 
-And you are all set.
-
+And... YOU ARE ALL SET!
 ## Library Data
 
 The scripts use YAGPDB guild database entries:
