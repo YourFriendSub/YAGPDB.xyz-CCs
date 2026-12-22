@@ -99,3 +99,44 @@ Each book contains:
 ### Usage Limits
 
 The library is limited to 25 books because Discord select menus allow at most 25 options. The scripts warn users when the library is full though.
+
+
+
+# Demo
+
+<details>
+<summary>1</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS1.jpg" alt="1" width="400">
+</details>
+<details>
+<summary>2</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS2.jpg" alt="2" width="400">
+</details>
+<details>
+<summary>3</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS3.jpg" alt="3" width="400">
+</details>
+<details>
+<summary>4</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS4.jpg" alt="4" width="400">
+</details>
+<details>
+<summary>5</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS5.jpg" alt="5" width="400">
+</details>
+<details>
+<summary>6</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS6.jpg" alt="6" width="400">
+</details>
+<details>
+<summary>7</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS7.jpg" alt="7" width="400">
+</details>
+<details>
+<summary>8</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS8.jpg" alt="8" width="400">
+</details>
+<details>
+<summary>9</summary>
+<img src="https://github.com/YourFriendSub/YAGPDB.xyz-CCs/blob/Assets-BookLibrary/Assets/Assets/Systems/Book%20Library/SS9.jpg" alt="9" width="400">
+</details>
