@@ -1,10 +1,12 @@
 {{$Channel := 00000}}
 
-{{if eq .Message.Type 24}}
-    {{$Timestamp := .Message.Timestamp.Parse.Unix}}
+{{$Message := .Message}}
+
+{{if eq $Message.Type 24}}
+    {{$Timestamp := $Message.Timestamp.Parse.Unix}}
     {{$CurrentTimestamp := print "<t:" $Timestamp ":d>" "` `" "<t:" $Timestamp ":T>" "・" "<t:" $Timestamp ":R>"}}
-    {{$Automod := index .Message.Embeds 0}}
-    {{$Author := or (getMember .Message.Author.ID) (getMember 204255221017214977)}}
+    {{$Automod := index $Message.Embeds 0}}
+    {{$Author := or (getMember $Message.Author.ID) (getMember 204255221017214977)}}
     {{if eq (len $Automod.Fields) 6}}
     {{$Embed := cembed 
       "author" (sdict "name" (print (or $Author.Nick $Author.User.Globalname) "・" $Author.User.ID) "url" (print "https://discord.com/users/" $Author.User.ID) "icon_url" ($Author.AvatarURL "256"))
