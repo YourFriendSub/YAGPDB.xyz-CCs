@@ -1,7 +1,8 @@
 {{$Channel := 00000}}
 
-{{$Message := .Message}}
+{{/* --- */}}
 
+{{$Message := .Message}}
 {{if eq $Message.Type 24}}
     {{$Timestamp := $Message.Timestamp.Parse.Unix}}
     {{$CurrentTimestamp := print "<t:" $Timestamp ":d>" "` `" "<t:" $Timestamp ":T>" "・" "<t:" $Timestamp ":R>"}}
