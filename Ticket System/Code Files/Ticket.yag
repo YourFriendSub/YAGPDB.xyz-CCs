@@ -15,10 +15,14 @@
 	{{$DB := (dbGet .Channel.ID "TicketInfo").Value}}
 	{{$Close := cbutton "label" "Close" "custom_id" (print $ID "close") "emoji" (sdict "name" "🔒") "style" "red"}}
 	{{$Settings := cbutton "label" "Settings" "custom_id" (print $ID "settings") "emoji" (sdict "name" "⚙️") "style" "grey"}}
-	{{$Message := sendComponentMessageNoEscapeRetID nil (componentBuilder "container" (sdict "components" (componentBuilder "text" (cslice $Content))) "container" (sdict "components" (componentBuilder "text" (cslice (print "## " $DB.TSubject) (print $DB.TCompose) (print "-# " (or $Member.Nick $Member.User.Globalname $Member.User.Username) ": State reason for ticket, add proof if needed.\n-# _No need to repeat details if already given._\n\n> -# Click “🔒 Close” to close ticket.")) "separator" false "buttons" (cslice $Close $Settings))))}}
+	{{$Message := sendMessageNoEscapeRetID nil (componentBuilder "container" (sdict "components" (componentBuilder "text" (cslice $Content))) "container" (sdict "components" (componentBuilder "text" (cslice (print "## " $DB.TSubject) (print $DB.TCompose) (print "-# " (or $Member.Nick $Member.User.Globalname $Member.User.Username) ": State reason for ticket, add proof if needed.\n-# _No need to repeat details if already given._\n\n> -# Click “🔒 Close” to close ticket.")) "separator" false "buttons" (cslice $Close $Settings))))}}
 	{{if $PinTopMessage}}
-		{{ pinMessage .Channel.ID $Message }}
-		{{execAdmin "clean 1 -nopin"}}
+                {{try}}
+	    	    {{pinMessage .Channel.ID $Message}}
+		    {{execAdmin "clean 1 -nopin"}}
+                {{catch}}
+                    {{.Error}}
+                {{end}}
 	{{end}}
 	{{dbSet .Channel.ID "TicketInfo" (sdict "TChannel" .Channel.ID "TOwner" $Member.User.ID "TState" "Opened" "TPower" "Staff" "TSubject" (index $TDB 0) "TCompose" (index $TDB 1) "TRateLimit" currentTime.Unix "TLastReason" "NotDeleted" "TTopMessage" $Message "TUsers" (cslice ) "THadUsers" (cslice ))}}
 {{catch}}
