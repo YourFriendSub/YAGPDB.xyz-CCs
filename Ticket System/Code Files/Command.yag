@@ -40,7 +40,7 @@
 {{$Create := cbutton "label" "Create Ticket" "custom_id" (print $ID "create") "emoji" (sdict "name" "📝") "style" "blue"}}
 {{$Intro := cbutton "label" "What's This" "custom_id" (print $ID "intro") "emoji" (sdict "name" "ℹ️") "style" "grey"}}
 {{if eq $Flag "setup"}}
-	{{sendComponentMessage nil (componentBuilder "container" (sdict "components" (componentBuilder "text" (cslice "**Contact Staff - Privately**" "-# To create a ticket, Click the “📝 Create Ticket” button below. It'll open a private channel for you with server staff.") "separator" false "buttons" (cslice $Create $Intro))))}}
+	{{sendMessage nil (componentBuilder "container" (sdict "components" (componentBuilder "text" (cslice "**Contact Staff - Privately**" "-# To create a ticket, Click the “📝 Create Ticket” button below. It'll open a private channel for you with server staff.") "separator" false "buttons" (cslice $Create $Intro))))}}
 {{else if eq $Flag "top"}}
 	{{if $TChannel}}
 		{{sendMessage nil (complexMessage "embed" (cembed "description" (print "Here You Go: [" .Channel.Name "](<https://discord.com/channels/" .Guild.ID "/" $TChannel "/" $TTopMessage ">)") "color" 0xFFFFFF))}}
