@@ -182,8 +182,8 @@
 
 	{{else if eq .CustomID (print $ID "close")}}
 		{{if or $IsMod (and $IsOwner $PClose)}}
-			{{if ne $TState "Closed"}}
-				{{$X = exec "ticket removeuser" $TOwner}}
+			{{if ne $TState "Closed"}}{{try}}
+				{{$X = exec "ticket removeuser" $TOwner}}{{catch}}{{end}}
 				{{range $TUsers}}
 					{{$X = exec "ticket removeuser" .}}
 				{{end}}
