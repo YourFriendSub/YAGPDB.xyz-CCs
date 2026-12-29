@@ -5,3 +5,7 @@ I make custom commands in my free time and sometimes in my not free time. I thin
 ### Support
 - For any assistance regarding my code, You can contact me in my testing Discord Server [Qwerty](https://discord.com/invite/2gjARJxh9V).
 - For any assistance regarding YAGPDB.xyz Bot, You can contact their support team at their Official Discord Server [YAGPDB Community & Support](https://discord.com/invite/Yagpdb).
+
+---
+### License:
+You are allowed to USE, MODIFY or DISTRIBUTE any of the files in this repository. You are not allowed to sell any of the files in this repository or it's code. This was made public, so everyone can use them for free.
