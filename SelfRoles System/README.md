@@ -138,7 +138,11 @@ To Edit the database:
 
 **NOTE**: When editing the Database manually, be sure to to be precise. else, Your that panel will start giving errors.
 What do you mean you set the `label` to an empty string because the person you care about the most haven't given you any nickname?
+
 What do you mean you set the `mode` to to 100 because that's what is your place in that person's social zone?
+
 What do you mean you set the `Type` to Pizza because that's what you both never had together?
+
 What do you mean you set the `Roles` to an empty cslice because that person doesn't even care about you?
+
 What do you mean you set the `RestrictRoles`'s Roles as your roles with deny because that person already denied your existence?
