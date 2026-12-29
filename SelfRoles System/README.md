@@ -1,6 +1,6 @@
 # SelfRoles System
 > This is a self role system, it uses Buttons, Select Menus & Modals for the setup of Self-Role Panel. On that, You can choose whether to use buttons or select menu too let users select a roles.
-- [Jump To Installation](https://github.com/YourFriendSub/YAGPDB.xyz-CCs/edit/SelfRoles-System/SelfRoles%20System#Installation) or Just Scroll Down.
+- [Jump To Installation](https://github.com/YourFriendSub/YAGPDB.xyz-CCs/tree/SelfRoles-System/SelfRoles%20System#installation) or Just Scroll Down.
 
 ## Features
 
